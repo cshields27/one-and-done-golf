@@ -4,7 +4,7 @@ Run `npm install && npm run dev` to open the demo league. No accounts are needed
 Working on it with Claude? Start with `docs/claude-guide.md`.
 
 ## Where it runs
-- Live site: https://one-and-done-golf-ecru.vercel.app (Vercel deploys every push to `main`)
+- Live site: https://pgagolfleague.vercel.app (also one-and-done-golf-ecru.vercel.app; Vercel deploys every push to `main`)
 - Database: Supabase project `mxlpgwhzncbqykzackvm`, US East
 - Preview deployments have no Supabase settings, so they show the demo and never touch the live league.
 
