@@ -7,13 +7,13 @@ Try anything here first in the practice league: https://pgagolfleague.vercel.app
 2. Ask a commissioner to open **Commissioner > Roster**, tap your name, check **Commissioner** and save.
 
 ## Every week
-**Before the event**, once tee times are out (usually Tuesday or Wednesday):
-1. Go to **Commissioner > Week** and choose the event.
-2. Tap **Load field and tee times**, then tap again to confirm.
-3. Check who has not picked yet, and remind them.
+**Before the event**, there is normally nothing to load. The site checks ESPN every 20 minutes in the six days before an
+event, and picks up the field, tee times and withdrawals. The day before, look at **Commissioner > Week**:
+1. Check that it shows tee times. If there is a yellow warning, tap **Load it now**, then tap again to confirm.
+2. Check who has not picked yet, and remind them.
 
-Do not skip this. Each pick locks and appears at that golfer's tee time. Without tee times, every pick locks and
-appears at an early placeholder time instead.
+This matters because each pick locks and appears at that golfer's tee time. Without tee times, every pick locks and
+appears at an early placeholder time instead. To set things by hand, open **Event details** and turn off automatic loading.
 
 **After the event:**
 1. Tap **Load scores from ESPN** and check them against the leaderboard, especially the cut line and the winner.

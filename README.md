@@ -36,9 +36,5 @@ Run `npm install && npm run dev` to open the demo league. No accounts are needed
 Keep preview deployments away from the live league: give Vercel's Preview environment no Supabase
 variables, and it will show the demo.
 
-## Each week (commissioner)
-1. When tee times are out, usually Tuesday or Wednesday: Commissioner > Week > **Load field and tee times**.
-   Until then, picks lock at an early placeholder time.
-2. After the event: **Load scores from ESPN**, check them, **Save results**, then **Make this week final**.
-
-If ESPN is down, every number can be typed in. Before the season, run a practice week with a few members.
+## Each week
+The field and tee times load by themselves. Results need a commissioner. See [docs/commissioners.md](docs/commissioners.md).

@@ -35,6 +35,9 @@ export function AdminWeek() {
 function Setup({ e }: { e: LeagueEvent }) {
   const { d, api, run, busy } = useLeague();
   const field = d.field.filter((f) => f.week === e.week);
+  const sync = d.fieldSync.find((s) => s.week === e.week);
+  const hoursLeft = (new Date(e.deadline ?? 0).getTime() - Date.now()) / 3600000;
+  const late = !hasStarted(e) && hoursLeft < 36 && !field.some((f) => f.tee_time);
   async function loadField() {
     if (!e.espn_id) throw new Error('Add the ESPN event ID first.');
     const board = await api.live(e.espn_id);
@@ -63,10 +66,24 @@ function Setup({ e }: { e: LeagueEvent }) {
           : 'No field loaded, so members can pick from every golfer.'}{' '}
         The first tee time is {when(e.deadline)}.
       </p>
+      {!hasStarted(e) && (
+        <p>
+          {e.auto_field
+            ? 'The site checks ESPN every 20 minutes in the six days before the event, so there is nothing to do here.'
+            : 'Automatic loading is off for this event, so load the field yourself.'}
+          {sync && ` Last checked ${when(sync.checked_at)}: ${sync.message}`}
+        </p>
+      )}
+      {(late || sync?.ok === false) && (
+        <p className="warn">
+          {late
+            ? 'This event starts soon and has no tee times. Try loading them now. Without them, every pick locks at the time above.'
+            : 'The last automatic check did not work. It will try again, or you can load the field now.'}
+        </p>
+      )}
       <Confirm
-        className="main"
         disabled={busy || hasStarted(e)}
-        label="Load field and tee times"
+        label="Load it now"
         ask="Tap again to replace the field"
         onConfirm={() => run(loadField, 'Field and tee times loaded')}
       />
@@ -85,6 +102,7 @@ function Setup({ e }: { e: LeagueEvent }) {
                     espn_id: f.get('espn_id') || null,
                     pot: Number(f.get('pot')),
                     is_major: f.has('is_major'),
+                    auto_field: f.has('auto_field'),
                     deadline: f.get('deadline') ? new Date(String(f.get('deadline'))).toISOString() : null,
                   },
                 ),
@@ -98,7 +116,7 @@ function Setup({ e }: { e: LeagueEvent }) {
             name="deadline"
             type="datetime-local"
             defaultValue={toLocalInput(e.deadline)}
-            hint="In your own time zone. The earliest any pick can be revealed."
+            hint="In your own time zone. Automatic loading replaces this once tee times are out."
           />
           <Field
             label="Weekly pot"
@@ -110,6 +128,12 @@ function Setup({ e }: { e: LeagueEvent }) {
             defaultValue={e.pot}
           />
           <Field label="ESPN event ID" name="espn_id" inputMode="numeric" defaultValue={e.espn_id ?? ''} />
+          <Field
+            label="Load the field and tee times automatically"
+            name="auto_field"
+            type="checkbox"
+            defaultChecked={e.auto_field}
+          />
           <Field label="Major" name="is_major" type="checkbox" defaultChecked={e.is_major} />
         </Form>
       </details>

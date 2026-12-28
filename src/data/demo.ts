@@ -201,6 +201,7 @@ function build(): { league: League; board: LiveBoard } {
       final: week <= 10,
       starts_on: tee(week).toISOString().slice(0, 10),
       espn_id: String(week),
+      auto_field: true,
     };
   });
   const picks: League['picks'] = [];
@@ -267,6 +268,14 @@ function build(): { league: League; board: LiveBoard } {
     adjustments: [],
     payouts: [600, 400, 250, 150, 60].map((amount, i) => ({ place: i + 1, amount })),
     joinCode: 'sample-code',
+    fieldSync: [
+      {
+        week: 12,
+        checked_at: new Date(Date.now() - 480000).toISOString(),
+        ok: true,
+        message: `${golfers.length} golfers, ${golfers.length} with tee times.`,
+      },
+    ],
     records: [
       { id: 1, title: 'Lowest season total', holder: 'Avery', detail: '−214', season: '2025' },
       { id: 2, title: 'Most weekly wins in a season', holder: 'Drew', detail: '5 wins', season: '2026' },

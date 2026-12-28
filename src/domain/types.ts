@@ -22,6 +22,14 @@ export interface LeagueEvent {
   final: boolean;
   starts_on: string | null;
   espn_id: string | null;
+  /** Load the field and tee times by itself. */
+  auto_field: boolean;
+}
+export interface FieldSync {
+  week: number;
+  checked_at: string;
+  ok: boolean;
+  message: string;
 }
 export interface Golfer {
   id: number;
@@ -95,6 +103,8 @@ export interface League {
   records: LeagueRecord[];
   /** The passcode for joining. Null when joining is closed or the caller is not a commissioner. */
   joinCode: string | null;
+  /** The last automatic field check for each week. Empty unless the caller is a commissioner. */
+  fieldSync: FieldSync[];
   /** Emails and payments. Empty unless the caller is a commissioner. */
   priv: MemberPrivate[];
 }

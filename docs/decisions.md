@@ -27,3 +27,8 @@ today", so nobody's total includes money that is not theirs yet.
 
 **Members join by typing a name and the passcode.** There is no fixed roster, and nobody collects emails. A name can be used once,
 wrong passcodes are limited to eight an hour per account, and names marked as commissioner cannot be taken.
+
+**The database loads fields on a timer (pg_cron), through our own `/api/live`.** It needs no key and no extra service, and
+ESPN's format is handled in one place. It never removes a golfer or changes a tee time that has passed, so a locked pick
+cannot unlock, and it ignores short lists and placeholder times. The site address is written into `sync_fields()`: if the
+address changes, add a migration.

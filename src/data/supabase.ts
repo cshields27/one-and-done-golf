@@ -52,6 +52,7 @@ export function supabaseApi(url: string, key: string): Api {
         records,
         priv,
         code,
+        fieldSync,
       ] = await Promise.all([
         all<League['members'][0]>('members', 'name'),
         all<League['events'][0]>('events', 'week'),
@@ -65,6 +66,7 @@ export function supabaseApi(url: string, key: string): Api {
         all<League['records'][0]>('records', 'id'),
         admin ? all<League['priv'][0]>('member_private', 'member_id') : [],
         admin ? all<{ code: string | null }>('join_code', 'id') : [],
+        admin ? all<League['fieldSync'][0]>('field_sync', 'week') : [],
       ]);
       if (!settings[0]) throw new Error('The season data has not been loaded.');
       return {
@@ -82,6 +84,7 @@ export function supabaseApi(url: string, key: string): Api {
         records,
         priv,
         joinCode: code[0]?.code ?? null,
+        fieldSync,
       };
     },
     async join(code, name) {
