@@ -20,7 +20,8 @@ Working on it with Claude? Start with `docs/claude-guide.md`.
 4. **Vercel.** Import the GitHub repo. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, then deploy.
 5. **Redirects.** In Supabase, under Authentication > URL configuration, set the Site URL to the Vercel address,
    and add `http://localhost:5173` as a redirect URL for local work.
-6. **Members.** Sign in, open Commissioner > Roster and add each member's Google email.
+6. **Members.** Sign in and set a passcode under Commissioner > Roster. Share it with the site link. Members sign in
+   with Google, then enter their name and the passcode once, so nobody has to collect emails.
 
 Keep preview deployments away from the live league: give Vercel's Preview environment no Supabase
 variables, and it will show the demo.

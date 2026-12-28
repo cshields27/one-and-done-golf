@@ -20,7 +20,7 @@ export function AdminRoster() {
       <p>
         {paid} paid, {money(paid * d.settings.entry_fee)} collected,{' '}
         {money((active.length - paid) * d.settings.entry_fee)} outstanding.
-        {noEmail > 0 && ` ${noEmail} have no email yet, so they cannot sign in.`}
+        {noEmail > 0 && ` ${noEmail} have not joined yet.`}
       </p>
       <ul className="roster">
         {d.members.map((m) => {
@@ -35,7 +35,7 @@ export function AdminRoster() {
                       !m.active && 'inactive',
                       p?.is_admin && 'commissioner',
                       p?.paid ? 'paid' : 'not paid',
-                      !p?.email && 'no email',
+                      !p?.email && 'not joined',
                     ]
                       .filter(Boolean)
                       .join(', ')}
@@ -62,7 +62,7 @@ export function AdminRoster() {
                     name="email"
                     type="email"
                     defaultValue={p?.email ?? ''}
-                    hint="The account they will sign in with"
+                    hint="Filled in when they join. Clear it to free up the name."
                   />
                   <Field label="Notes" name="notes" defaultValue={p?.notes} />
                   <Field label="Paid" name="paid" type="checkbox" defaultChecked={p?.paid} />
@@ -88,6 +88,42 @@ export function AdminRoster() {
           );
         })}
       </ul>
+      <h2>Let members join</h2>
+      <p>
+        {d.joinCode
+          ? 'Share the site link and this passcode. Each person signs in with Google, then enters their name and the passcode once.'
+          : 'Joining is closed. Set a passcode to open it.'}
+      </p>
+      <Form
+        key={d.joinCode ?? ''}
+        busy={busy}
+        button={d.joinCode ? 'Change passcode' : 'Open joining'}
+        onSave={(f) =>
+          run(async () => {
+            const code = String(f.get('code')).trim();
+            if (code.length < 6) throw new Error('Use at least 6 characters.');
+            await api.update('join_code', { id: 1 }, { code });
+          }, 'Passcode saved')
+        }
+      >
+        <Field
+          label="League passcode"
+          name="code"
+          required
+          minLength={6}
+          autoComplete="off"
+          defaultValue={d.joinCode ?? ''}
+          hint="At least 6 characters. Capitals do not matter."
+        />
+      </Form>
+      {d.joinCode && (
+        <Confirm
+          label="Close joining"
+          ask="Tap again to close"
+          disabled={busy}
+          onConfirm={() => run(() => api.update('join_code', { id: 1 }, { code: null }), 'Joining is closed')}
+        />
+      )}
       <h2>Add a member</h2>
       <p>Someone who joins late takes the missed-pick penalty for earlier weeks.</p>
       <Form

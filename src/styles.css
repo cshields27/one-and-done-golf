@@ -645,3 +645,14 @@ input[type="range"] {
 .tv tbody tr > td:last-child {
   text-align: center;
 }
+
+.gate > div {
+  width: min(100%, 560px);
+}
+.gate button:not(.main) {
+  color: #fff;
+  border-color: #fff;
+}
+.gate small {
+  color: #d5e5dc;
+}

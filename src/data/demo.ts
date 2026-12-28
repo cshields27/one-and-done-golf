@@ -266,6 +266,7 @@ function build(): { league: League; board: LiveBoard } {
     })),
     adjustments: [],
     payouts: [600, 400, 250, 150, 60].map((amount, i) => ({ place: i + 1, amount })),
+    joinCode: 'sample-code',
     records: [
       { id: 1, title: 'Lowest season total', holder: 'Avery', detail: '−214', season: '2025' },
       { id: 2, title: 'Most weekly wins in a season', holder: 'Drew', detail: '5 wins', season: '2026' },
@@ -285,13 +286,15 @@ function build(): { league: League; board: LiveBoard } {
 export function demoApi(): Api {
   const { league: d, board } = build();
   const rows = (t: Table): Row[] =>
-    (t === 'settings'
-      ? [d.settings]
-      : t === 'member_private'
-        ? d.priv
-        : t === 'season_payouts'
-          ? d.payouts
-          : d[t]) as unknown as Row[];
+    (t === 'join_code'
+      ? []
+      : t === 'settings'
+        ? [d.settings]
+        : t === 'member_private'
+          ? d.priv
+          : t === 'season_payouts'
+            ? d.payouts
+            : d[t]) as unknown as Row[];
   const KEY: Record<Table, string[]> = {
     members: ['id'],
     member_private: ['member_id'],
@@ -302,6 +305,7 @@ export function demoApi(): Api {
     settings: ['id'],
     season_payouts: ['place'],
     records: ['id'],
+    join_code: ['id'],
   };
   const matches = (r: Row, m: Row) => Object.entries(m).every(([k, v]) => r[k] === v);
   const lock = (week: number, golfer: number) =>
@@ -324,6 +328,7 @@ export function demoApi(): Api {
       throw new Error('This is the demo, so there is no account to sign out of.');
     },
     load: async () => structuredClone(d),
+    join: async () => {},
     async submitPick(week, golfer) {
       const cur = d.picks.find((p) => p.member_id === d.me && p.week === week);
       if (new Date(lock(week, cur?.golfer_id ?? golfer)) <= new Date())
@@ -364,6 +369,7 @@ export function demoApi(): Api {
       }
     },
     async update(t, match, patch) {
+      if (t === 'join_code') d.joinCode = (patch.code as string | null) ?? null;
       for (const r of rows(t)) if (matches(r, match)) Object.assign(r, patch);
     },
     async remove(t, match) {

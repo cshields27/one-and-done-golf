@@ -93,6 +93,8 @@ export interface League {
   settings: Settings;
   payouts: Payout[];
   records: LeagueRecord[];
+  /** The passcode for joining. Null when joining is closed or the caller is not a commissioner. */
+  joinCode: string | null;
   /** Emails and payments. Empty unless the caller is a commissioner. */
   priv: MemberPrivate[];
 }

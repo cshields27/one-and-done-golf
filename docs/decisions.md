@@ -24,3 +24,6 @@ A commissioner can also move a deadline, which reveals picks early.
 today", so nobody's total includes money that is not theirs yet.
 
 **The board looks like a TV leaderboard but uses our own colors.** No network or PGA logos.
+
+**Members join by typing a name and the passcode.** There is no fixed roster, and nobody collects emails. A name can be used once,
+wrong passcodes are limited to eight an hour per account, and names marked as commissioner cannot be taken.

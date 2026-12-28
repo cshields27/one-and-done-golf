@@ -9,7 +9,8 @@ export type Table =
   | 'adjustments'
   | 'settings'
   | 'season_payouts'
-  | 'records';
+  | 'records'
+  | 'join_code';
 export type Row = Record<string, unknown>;
 
 /** Everything the screens may do. Two implementations: supabase.ts (real) and demo.ts (sample data). */
@@ -20,6 +21,8 @@ export interface Api {
   signOut(): Promise<void>;
   /** null when the signed-in email is not on the roster. */
   load(): Promise<League | null>;
+  /** Adds the signed-in person under this name, if the passcode is right. */
+  join(code: string, name: string): Promise<void>;
   submitPick(week: number, golfer: number): Promise<void>;
   clearPick(week: number): Promise<void>;
   adminSetPick(member: number, week: number, golfer: number | null): Promise<void>;

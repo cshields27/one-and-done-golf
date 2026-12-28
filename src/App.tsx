@@ -3,6 +3,7 @@ import type { Api } from './data/api';
 import type { League } from './domain/types';
 import { Ctx } from './league';
 import { AdminPage } from './pages/Admin';
+import { Join } from './pages/Join';
 import { PickPage } from './pages/PickPage';
 import { RecordsPage } from './pages/Records';
 import { RulesPage } from './pages/Rules';
@@ -107,13 +108,8 @@ export function App({ api }: { api: Api }) {
     );
   if (email && d === null)
     return (
-      <Gate title="You are not on the roster yet">
-        <p>
-          You signed in as {email}. Ask the commissioner to add that exact address, or use another account.
-        </p>
-        <button type="button" className="main" onClick={() => api.signOut().then(() => location.reload())}>
-          Use another account
-        </button>
+      <Gate title="Join the league">
+        <Join api={api} email={email} onJoined={boot} />
       </Gate>
     );
   if (!ctx || !d) return <Gate title="Loading the league" />;

@@ -39,20 +39,33 @@ export function supabaseApi(url: string, key: string): Api {
       const me = await rpc<number | null>('my_member_id');
       if (me == null) return null;
       const admin = await rpc<boolean>('is_admin');
-      const [members, events, golfers, field, picks, results, adjustments, settings, payouts, records, priv] =
-        await Promise.all([
-          all<League['members'][0]>('members', 'name'),
-          all<League['events'][0]>('events', 'week'),
-          all<League['golfers'][0]>('golfers', 'name'),
-          all<League['field'][0]>('event_field', 'week', 'golfer_id'),
-          all<League['picks'][0]>('picks', 'week', 'member_id'),
-          all<League['results'][0]>('results', 'week', 'golfer_id'),
-          all<League['adjustments'][0]>('adjustments', 'id'),
-          all<League['settings']>('settings', 'id'),
-          all<League['payouts'][0]>('season_payouts', 'place'),
-          all<League['records'][0]>('records', 'id'),
-          admin ? all<League['priv'][0]>('member_private', 'member_id') : [],
-        ]);
+      const [
+        members,
+        events,
+        golfers,
+        field,
+        picks,
+        results,
+        adjustments,
+        settings,
+        payouts,
+        records,
+        priv,
+        code,
+      ] = await Promise.all([
+        all<League['members'][0]>('members', 'name'),
+        all<League['events'][0]>('events', 'week'),
+        all<League['golfers'][0]>('golfers', 'name'),
+        all<League['field'][0]>('event_field', 'week', 'golfer_id'),
+        all<League['picks'][0]>('picks', 'week', 'member_id'),
+        all<League['results'][0]>('results', 'week', 'golfer_id'),
+        all<League['adjustments'][0]>('adjustments', 'id'),
+        all<League['settings']>('settings', 'id'),
+        all<League['payouts'][0]>('season_payouts', 'place'),
+        all<League['records'][0]>('records', 'id'),
+        admin ? all<League['priv'][0]>('member_private', 'member_id') : [],
+        admin ? all<{ code: string | null }>('join_code', 'id') : [],
+      ]);
       if (!settings[0]) throw new Error('The season data has not been loaded.');
       return {
         me,
@@ -68,7 +81,12 @@ export function supabaseApi(url: string, key: string): Api {
         payouts,
         records,
         priv,
+        joinCode: code[0]?.code ?? null,
       };
+    },
+    async join(code, name) {
+      const r = await rpc<{ error?: string }>('join_league', { p_code: code, p_name: name });
+      if (r.error) throw new Error(r.error);
     },
     submitPick: (week, golfer) => rpc('submit_pick', { p_week: week, p_golfer: golfer }),
     clearPick: (week) => rpc('clear_pick', { p_week: week }),

@@ -147,9 +147,44 @@ it('will not make a week final until it can be scored', async () => {
   await as(ADMIN, `insert into results values (1, ${G}, -9, 'made', true)`);
   expect(await final()).toEqual([{ week: 1 }]);
 });
+const join = async (who: number, code: string, name: string) => {
+  const [row] = await as(who, `select join_league('${code}', '${name}') r`);
+  return (row as { r: { ok?: boolean; error?: string } }).r;
+};
+it('lets someone join with a name and the passcode, once', async () => {
+  expect((await join(STRANGER, 'birdie27', 'Pat')).error).toContain('closed');
+  await as(ADMIN, "update join_code set code = 'Birdie27'");
+  expect((await join(STRANGER, 'wrong1', 'Pat')).error).toContain('not right');
+  expect((await join(FAKE, 'birdie27', 'Pat')).error).toContain('Google');
+  expect((await join(STRANGER, 'birdie27', ' ')).error).toContain('2 to 30');
+  expect(await join(STRANGER, ' birdie27 ', '  Pat   Q ')).toEqual({ ok: true });
+  expect(await as(STRANGER, 'select name, is_admin() a from members where id = my_member_id()')).toEqual([
+    { name: 'Pat Q', a: false },
+  ]);
+  expect((await join(STRANGER, 'birdie27', 'Other')).error).toContain('already joined');
+  await db.exec("delete from members where name = 'Pat Q'");
+});
+it('will not hand over a taken name or a commissioner', async () => {
+  const [ann] = (await db.query<{ name: string }>('select name from members where id = 2')).rows;
+  expect((await join(STRANGER, 'birdie27', (ann?.name ?? '').toUpperCase())).error).toContain('taken');
+  await db.exec(
+    "insert into members(name) values ('Future Admin'); insert into member_private(member_id, is_admin) select id, true from members where name = 'Future Admin'",
+  );
+  expect((await join(STRANGER, 'birdie27', 'future admin')).error).toContain('taken');
+  await db.exec("delete from members where name = 'Future Admin'");
+});
+it('hides the passcode and stops guessing', async () => {
+  expect(await as(ANN, 'select * from join_code')).toEqual([]);
+  expect(await as(ANN, "update join_code set code = 'mine-now' returning id")).toEqual([]);
+  await expect(as(STRANGER, "select join_problem('x')")).rejects.toThrow('permission denied');
+  for (let i = 0; i < 8; i++) await as(STRANGER, "select join_league('guess', 'Pat')");
+  const [r] = await as(STRANGER, "select join_league('birdie27', 'Pat') r");
+  expect((r as { r: { error: string } }).r.error).toContain('Too many tries');
+});
 it('gives signed-out visitors nothing', async () => {
   await db.exec('set role anon');
   await expect(db.query('select * from members')).rejects.toThrow('permission denied');
   await expect(db.query('select my_member_id()')).rejects.toThrow('permission denied');
+  await expect(db.query("select join_league('birdie27', 'Pat')")).rejects.toThrow('permission denied');
   await db.exec('reset role');
 });
