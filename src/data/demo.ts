@@ -350,6 +350,7 @@ export function demoApi(): Api {
     async setField(week, list) {
       d.field = [...d.field.filter((f) => f.week !== week), ...list.map((r) => ({ ...r, week }))];
     },
+    weekPicks: async (week) => structuredClone(d.picks.filter((p) => p.week === week)),
     async live(id) {
       if (id === '11') return structuredClone(board);
       const tee = new Map(d.field.map((f) => [f.golfer_id, f.tee_time]));

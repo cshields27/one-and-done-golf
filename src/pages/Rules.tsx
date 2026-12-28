@@ -18,7 +18,11 @@ export function RulesPage() {
               ? 'You can change your pick until your golfer tees off.'
               : 'You can change your pick until the first tee time of the event.'}
           </li>
-          <li>Picks stay private until the event starts.</li>
+          <li>
+            {s.lock_at_tee_time
+              ? 'Your pick stays hidden until your golfer tees off.'
+              : 'Picks stay hidden until the first tee time of the event.'}
+          </li>
           <li>With no pick in time, you take {toPar(s.missed_pick)} for the week and use no golfer.</li>
           <li>If two events share a week, we use the one with the better field.</li>
         </ul>

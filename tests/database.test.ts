@@ -132,6 +132,25 @@ it('locks each pick at that golfer’s tee time', async () => {
   await db.exec('update settings set lock_at_tee_time = false');
   await expect(as(BOB, `select submit_pick(1, ${H})`)).rejects.toThrow('already teed off');
 });
+it('reveals each pick only when that golfer tees off', async () => {
+  const at = (m: number) => new Date(Date.now() + m * 60000).toISOString();
+  await as(
+    ADMIN,
+    `select set_field(1, '[{"golfer_id":${G},"tee_time":"${at(60)}"},{"golfer_id":${H},"tee_time":"${at(120)}"}]')`,
+  );
+  await as(ANN, `select submit_pick(1, ${G})`);
+  await as(BOB, `select submit_pick(1, ${H})`);
+  await db.exec(`update event_field set tee_time = now() - interval '1 min' where golfer_id = ${G}`);
+  await deadline(1, '-1 minute');
+  // G is off, H is not: everyone sees Ann's pick, and only Bob sees his own.
+  const seen = (who: number) => as(who, 'select member_id from picks where week = 1 order by member_id');
+  expect(await seen(ADMIN)).toEqual([{ member_id: ANN }]);
+  expect(await seen(ANN)).toEqual([{ member_id: ANN }]);
+  expect(await seen(BOB)).toEqual([{ member_id: ANN }, { member_id: BOB }]);
+  expect(await as(ADMIN, 'select * from pick_log where week = 1 and member_id = 3')).toEqual([]);
+  await db.exec(`update event_field set tee_time = now() - interval '1 min' where golfer_id = ${H}`);
+  expect(await seen(ANN)).toEqual([{ member_id: ANN }, { member_id: BOB }]);
+});
 it('only accepts golfers in the field once it is loaded', async () => {
   await as(ADMIN, `select set_field(1, '[{"golfer_id":${G}}]')`);
   await expect(as(ANN, `select submit_pick(1, ${H})`)).rejects.toThrow('not in this field');

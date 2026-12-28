@@ -4,7 +4,7 @@ import { golferName, memberName, useLeague } from './league';
 const SLICES = 5;
 
 /** Splits a week's picks by golfer. The five most popular get a slice each, and the rest share one. */
-export function PickPie({ rows }: { rows: WeekRow[] }) {
+export function PickPie({ rows, closed }: { rows: WeekRow[]; closed: boolean }) {
   const { d } = useLeague();
   const by = new Map<number, number[]>();
   for (const r of rows) if (r.golfer != null) by.set(r.golfer, [...(by.get(r.golfer) ?? []), r.member]);
@@ -60,7 +60,8 @@ export function PickPie({ rows }: { rows: WeekRow[] }) {
       {others > 0 && <p>The gray slice is every golfer outside the five most picked.</p>}
       {missed > 0 && (
         <p>
-          {missed} {missed === 1 ? 'member' : 'members'} made no pick.
+          {missed} {missed === 1 ? 'member' : 'members'}{' '}
+          {closed ? 'made no pick.' : 'not shown yet. Picks appear as golfers tee off.'}
         </p>
       )}
     </section>

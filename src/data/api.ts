@@ -28,6 +28,8 @@ export interface Api {
   adminSetPick(member: number, week: number, golfer: number | null): Promise<void>;
   pickStatus(week: number): Promise<{ member_id: number; picked: boolean }[]>;
   setField(week: number, rows: { golfer_id: number; tee_time: string | null }[]): Promise<void>;
+  /** The picks of one week that this person may see right now. */
+  weekPicks(week: number): Promise<League['picks']>;
   live(espnId: string): Promise<LiveBoard>;
   insert(table: Table, rows: Row[]): Promise<Row[]>;
   upsert(table: Table, rows: Row[]): Promise<void>;

@@ -94,6 +94,7 @@ export function supabaseApi(url: string, key: string): Api {
       rpc('admin_set_pick', { p_member: member, p_week: week, p_golfer: golfer }),
     pickStatus: (week) => rpc('pick_status', { p_week: week }),
     setField: (week, rows) => rpc('set_field', { p_week: week, p_rows: rows }),
+    weekPicks: async (week) => ok(await sb.from('picks').select('*').eq('week', week)) as League['picks'],
     async live(id) {
       const r = await fetch(`/api/live?event=${encodeURIComponent(id)}`);
       const body = await r.json().catch(() => ({ error: 'Live scores are not available right now.' }));

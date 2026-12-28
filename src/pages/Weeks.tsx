@@ -2,15 +2,15 @@ import { useEffect, useState } from 'react';
 import { money, toPar, when } from '../domain/format';
 import { withLive } from '../domain/live';
 import { scoreWeek } from '../domain/scoring';
-import type { LiveBoard } from '../domain/types';
-import { golferName, hasStarted, memberName, useLeague } from '../league';
+import type { LiveBoard, Pick } from '../domain/types';
+import { allTeedOff, golferName, hasStarted, memberName, useLeague } from '../league';
 import { PickPie } from '../PickPie';
 
 export function WeeksPage() {
   const { d, api } = useLeague();
   const started = d.events.filter(hasStarted);
   const [week, setWeek] = useState(started.at(-1)?.week ?? 1);
-  const [live, setLive] = useState<{ week: number; board?: LiveBoard; error?: string }>();
+  const [live, setLive] = useState<{ week: number; board?: LiveBoard; picks?: Pick[]; error?: string }>();
   const e = d.events.find((x) => x.week === week);
   const watch = e && !e.final && hasStarted(e) ? e.espn_id : null;
 
@@ -19,10 +19,16 @@ export function WeeksPage() {
     let on = true;
     const get = () => {
       if (document.hidden) return;
-      api.live(watch).then(
-        (board) => on && setLive({ week, board }),
-        (x) => on && setLive({ week, error: x.message }),
-      );
+      // Picks are fetched again too, because more of them are revealed as golfers tee off.
+      Promise.allSettled([api.live(watch), api.weekPicks(week)]).then(([board, picks]) => {
+        if (!on) return;
+        setLive({
+          week,
+          board: board.status === 'fulfilled' ? board.value : undefined,
+          error: board.status === 'rejected' ? board.reason.message : undefined,
+          picks: picks.status === 'fulfilled' ? picks.value : undefined,
+        });
+      });
     };
     get();
     const t = setInterval(get, 90000);
@@ -33,9 +39,15 @@ export function WeeksPage() {
   }, [api, watch, week]);
 
   if (!e) return null;
+  const fresh = watch && live?.week === week ? live.picks : undefined;
+  const now = fresh ? { ...d, picks: [...d.picks.filter((p) => p.week !== week), ...fresh] } : d;
+  const closed = allTeedOff(d, e);
   const board = watch && live?.week === week ? live.board : undefined;
-  const shown = board ? withLive(d, e, board) : { event: e, league: d };
-  const rows = scoreWeek(shown.event, shown.league);
+  const shown = board ? withLive(now, e, board) : { event: e, league: now };
+  // Until everyone has teed off, a missing pick may just be hidden, so it gets no score yet.
+  const rows = scoreWeek(shown.event, shown.league)
+    .map((r) => (r.golfer == null && !closed ? { ...r, score: null } : r))
+    .sort((a, b) => (a.score ?? 999) - (b.score ?? 999));
   const info = new Map(board?.rows.map((r) => [r.name, r]));
   return (
     <>
@@ -56,7 +68,7 @@ export function WeeksPage() {
             ? 'Final.'
             : hasStarted(e)
               ? 'In progress. Scores are provisional until the commissioner makes them final.'
-              : `Picks stay private until ${when(e.deadline)}.`}{' '}
+              : `Each pick stays hidden until that golfer tees off. The first tee time is ${when(e.deadline)}.`}{' '}
           Weekly winner gets {money(e.pot)}.{e.is_major && ' Majors count double.'}
           {shown.event.cut_line != null && ` Cut line ${toPar(shown.event.cut_line)}.`}
         </p>
@@ -79,7 +91,7 @@ export function WeeksPage() {
             </thead>
             <tbody>
               {rows.map((r) => {
-                const name = golferName(d, r.golfer);
+                const name = r.golfer == null && !closed ? 'Not teed off yet' : golferName(d, r.golfer);
                 const tag = [
                   r.result?.status === 'cut' && 'missed cut',
                   r.result?.status === 'wd' && 'withdrew',
@@ -104,7 +116,7 @@ export function WeeksPage() {
           </table>
         )}
       </section>
-      {hasStarted(e) && <PickPie rows={rows} />}
+      {hasStarted(e) && <PickPie rows={rows} closed={closed} />}
     </>
   );
 }

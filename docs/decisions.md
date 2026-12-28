@@ -9,9 +9,9 @@ just the email on the session, so an email and password account made with a memb
 **ESPN instead of Slash Golf.** It has tee times, cut score, statuses and live scores with no key or quota.
 It is unofficial, so live scores are provisional and a commissioner reviews and finalizes every week.
 
-**Each pick locks at that golfer's tee time.** This is the league's rule. All picks are revealed at the first tee
-time, so someone whose golfer tees off later can see others' picks before changing. Settings can lock everyone
-at the first tee time instead.
+**Each pick locks, and is revealed, at that golfer's tee time.** Someone with a later golfer can see earlier picks, but
+those golfers have already teed off, so there is nothing left to copy. Settings can lock and reveal everything at the
+first tee time instead.
 
 **A replaced golfer is released.** When the commissioner swaps a withdrawn golfer, the member can use him later.
 

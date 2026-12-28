@@ -98,7 +98,7 @@ function Setup({ e }: { e: LeagueEvent }) {
             name="deadline"
             type="datetime-local"
             defaultValue={toLocalInput(e.deadline)}
-            hint="In your own time zone. Picks are revealed at this time."
+            hint="In your own time zone. The earliest any pick can be revealed."
           />
           <Field
             label="Weekly pot"
