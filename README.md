@@ -3,7 +3,12 @@
 Run `npm install && npm run dev` to open the demo league. No accounts are needed.
 Working on it with Claude? Start with `docs/claude-guide.md`.
 
-## Go live
+## Where it runs
+- Live site: https://one-and-done-golf-ecru.vercel.app (Vercel deploys every push to `main`)
+- Database: Supabase project `mxlpgwhzncbqykzackvm`, US East
+- Preview deployments have no Supabase settings, so they show the demo and never touch the live league.
+
+## Set it up from scratch
 1. **Supabase.** Create a project, then from this folder:
    `npx supabase login`, `npx supabase link --project-ref <ref>`, `npx supabase db push`.
 2. **Google sign-in.** In Google Cloud, set up the consent screen (External) and publish it to production.
