@@ -213,6 +213,84 @@ it('lets members read past seasons and only commissioners change them', async ()
   ).rejects.toThrow('row-level security');
   expect(await as(ANN, 'delete from past_results returning member')).toEqual([]);
 });
+const field = (n: number, tee: (i: number) => string | null, extra: object[] = []) =>
+  JSON.stringify([
+    ...Array.from({ length: n }, (_, i) => ({
+      name: `Player ${'abcdefghijklmnopqrstuvwxyz'[i % 26]}${'abcdefghij'[Math.floor(i / 26)]}`,
+      status: 'made',
+      tee_time: tee(i),
+    })),
+    ...extra,
+  ]);
+const applyField = async (rows: string) =>
+  (await db.query<{ m: string }>('select apply_field(1, $1::jsonb) m', [rows])).rows[0]?.m;
+const mins = (m: number) => new Date(Date.now() + m * 60000).toISOString();
+const tees = async () =>
+  (
+    await db.query<{ n: number; t: number }>(
+      'select count(*)::int n, count(tee_time)::int t from event_field where week = 1',
+    )
+  ).rows[0];
+
+it('loads a field, matches accents, adds new golfers and skips withdrawals', async () => {
+  await db.exec('update events set starts_on = current_date where week = 1');
+  const [aberg] = (await db.query<{ id: number }>("select id from golfers where name = 'Ludvig Aberg'")).rows;
+  expect(await applyField(field(5, () => null))).toContain('not posted');
+  // The field comes out before the tee times. Everyone sharing one time is a placeholder.
+  expect(await applyField(field(30, () => mins(60)))).toBe('30 golfers, 0 with tee times.');
+  const said = await applyField(
+    field(30, (i) => mins(60 + i), [
+      { name: 'Ludvig Åberg', status: 'made', tee_time: mins(100) },
+      { name: 'Gone Home', status: 'wd', tee_time: mins(100) },
+    ]),
+  );
+  expect(said).toBe('31 golfers, 31 with tee times.');
+  expect(
+    (await db.query('select 1 from event_field where week = 1 and golfer_id = $1', [aberg?.id])).rows.length,
+  ).toBe(1);
+  expect((await db.query("select 1 from golfers where name in ('Gone Home', 'Ludvig Åberg')")).rows).toEqual(
+    [],
+  );
+  const [e] = (
+    await db.query<{ ok: boolean }>(
+      "select deadline between now() + interval '58 min' and now() + interval '61 min' ok from events where week = 1",
+    )
+  ).rows;
+  expect(e?.ok).toBe(true);
+});
+it('keeps good data when ESPN sends a short list or drops the times', async () => {
+  await applyField(field(60, (i) => mins(60 + i)));
+  expect(await applyField(field(22, (i) => mins(60 + i)))).toContain('left alone');
+  expect(await tees()).toEqual({ n: 60, t: 60 });
+  await applyField(field(60, () => null));
+  expect(await tees()).toEqual({ n: 60, t: 60 });
+  await applyField(field(59, (i) => mins(60 + i)));
+  expect(await tees()).toEqual({ n: 59, t: 59 });
+});
+it('never unlocks a golfer who has teed off, or removes anyone after the start', async () => {
+  await applyField(field(30, (i) => mins(i * 10 - 5)));
+  const locked = 'select count(*)::int c from event_field where week = 1 and tee_time <= now()';
+  expect((await db.query(locked)).rows).toEqual([{ c: 1 }]);
+  const deadlineSql = 'select deadline from events where week = 1';
+  const before = (await db.query(deadlineSql)).rows;
+  // A delay moves everyone back two hours, and one golfer drops out.
+  await applyField(field(29, (i) => mins(i * 10 + 115)));
+  expect((await db.query(locked)).rows).toEqual([{ c: 1 }]);
+  expect(await tees()).toEqual({ n: 30, t: 30 });
+  expect((await db.query(deadlineSql)).rows).toEqual(before);
+  expect(
+    (
+      await db.query(
+        "select count(*)::int c from event_field where week = 1 and tee_time > now() + interval '100 min'",
+      )
+    ).rows[0],
+  ).toMatchObject({ c: 29 });
+});
+it('keeps the automatic loader away from members', async () => {
+  await expect(as(ADMIN, "select apply_field(1, '[]')")).rejects.toThrow('permission denied');
+  await expect(as(ANN, 'select sync_fields()')).rejects.toThrow('permission denied');
+  expect(await as(ANN, 'select * from field_sync')).toEqual([]);
+});
 it('gives signed-out visitors nothing', async () => {
   await db.exec('set role anon');
   await expect(db.query('select * from members')).rejects.toThrow('permission denied');
