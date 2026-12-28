@@ -157,7 +157,7 @@ const GOLFERS = [
   'Will Zalatoris',
 ];
 const MEMBERS = [
-  'You',
+  'Sam',
   'Avery',
   'Blake',
   'Casey',
