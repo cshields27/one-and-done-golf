@@ -1,7 +1,10 @@
-# One and Done golf league
+# PGA Golf League
 
 Run `npm install && npm run dev` to open the demo league. No accounts are needed.
-Working on it with Claude? Start with `docs/claude-guide.md`.
+
+- **Want to help, or need access?** [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Running the league?** [docs/commissioners.md](docs/commissioners.md)
+- **Working on it with Claude?** [docs/claude-guide.md](docs/claude-guide.md)
 
 ## Where it runs
 - Live site: https://pgagolfleague.vercel.app (also one-and-done-golf-ecru.vercel.app; Vercel deploys every push to `main`)
