@@ -641,3 +641,7 @@ input[type="range"] {
     margin-right: 5px;
   }
 }
+.tv thead tr > th:last-child,
+.tv tbody tr > td:last-child {
+  text-align: center;
+}
