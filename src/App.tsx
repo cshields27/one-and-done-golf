@@ -100,7 +100,7 @@ export function App({ api }: { api: Api }) {
   if (email === null)
     return (
       <Gate title="One and Done">
-        <p>One golfer a week. Each golfer once a season. Lowest score wins.</p>
+        <p>Our PGA Tour pick ’em league, 2027 season.</p>
         <button type="button" className="main" onClick={() => api.signIn().catch((e) => setError(e.message))}>
           Sign in with Google
         </button>
