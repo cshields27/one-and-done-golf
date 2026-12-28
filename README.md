@@ -1,5 +1,11 @@
 # PGA Golf League
 
+A hobby project: the site for a one-and-done golf league among friends. The code is public so league members can
+help build it.
+
+It isn't a business. There are no ads, fees or subscriptions, and the site doesn't handle payments. It isn't
+affiliated with the PGA Tour, the PGA of America or ESPN.
+
 Run `npm install && npm run dev` to open the demo league. No accounts are needed.
 
 - **Want to help, or need access?** [CONTRIBUTING.md](CONTRIBUTING.md)
