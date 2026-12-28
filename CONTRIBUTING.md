@@ -34,7 +34,8 @@ they are revealed, and do not share emails.
 5. Push the branch and open a pull request. Say what changed, and add a screenshot if it is visible.
 6. Once the check passes and someone has looked at it, merge it. The live site updates in about a minute.
 
-Never push straight to `main`: it is the live site.
+Collaborators may push small, checked changes straight to `main`, but remember that it is the live site. Use a pull
+request for anything that touches scoring, money, sign-in, who can see picks, or the database.
 
 ## Change the database
 
