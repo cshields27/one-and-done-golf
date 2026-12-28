@@ -6,7 +6,9 @@ import { supabaseApi } from './data/supabase';
 import './styles.css';
 
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } = import.meta.env;
-const api = url && key ? supabaseApi(url, key) : demoApi();
+// Adding ?demo to the address opens the sample league, which never touches the real one.
+const demo = new URLSearchParams(location.search).has('demo');
+const api = url && key && !demo ? supabaseApi(url, key) : demoApi();
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>

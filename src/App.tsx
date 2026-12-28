@@ -65,9 +65,10 @@ export function App({ api }: { api: Api }) {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const ready = d != null; // the tabs only exist once the league has loaded
   useEffect(() => {
     document.querySelector('nav [aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
-  }, [page]);
+  }, [page, ready]);
 
   const run = useCallback(
     async (change: () => Promise<unknown>, done: string) => {
@@ -121,14 +122,18 @@ export function App({ api }: { api: Api }) {
         <strong>
           {d.settings.league_name} {d.settings.season}
         </strong>
-        {api.demo ? (
-          <span>Demo with sample data</span>
-        ) : (
+        {!api.demo && (
           <button type="button" className="link" onClick={() => api.signOut().then(() => location.reload())}>
             Sign out
           </button>
         )}
       </header>
+      {api.demo && (
+        <p className="demo">
+          Practice league with made-up people and scores. Change anything you like. It resets when you
+          refresh.
+        </p>
+      )}
       <nav aria-label="Pages">
         {(Object.keys(PAGES) as Page[])
           .filter((p) => p !== 'commissioner' || d.admin)

@@ -6,6 +6,7 @@ Working on it with Claude? Start with `docs/claude-guide.md`.
 ## Where it runs
 - Live site: https://pgagolfleague.vercel.app (also one-and-done-golf-ecru.vercel.app; Vercel deploys every push to `main`)
 - Database: Supabase project `mxlpgwhzncbqykzackvm`, US East
+- Practice league: add `?demo` to the address. Sample data, nothing saved. Good for trying commissioner tools.
 - Preview deployments have no Supabase settings, so they show the demo and never touch the live league.
 
 ## Set it up from scratch

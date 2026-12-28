@@ -200,7 +200,7 @@ function build(): { league: League; board: LiveBoard } {
       cut_line: week <= 10 ? ([-3, -1, 1, 0, 2, -2, 1, 3, 0, -1][i] ?? 0) : null,
       final: week <= 10,
       starts_on: tee(week).toISOString().slice(0, 10),
-      espn_id: '0',
+      espn_id: String(week),
     };
   });
   const picks: League['picks'] = [];
@@ -350,7 +350,24 @@ export function demoApi(): Api {
     async setField(week, list) {
       d.field = [...d.field.filter((f) => f.week !== week), ...list.map((r) => ({ ...r, week }))];
     },
-    live: async () => structuredClone(board),
+    async live(id) {
+      if (id === '11') return structuredClone(board);
+      const tee = new Map(d.field.map((f) => [f.golfer_id, f.tee_time]));
+      return {
+        state: 'pre',
+        cut_line: null,
+        cut_made: false,
+        rows: d.golfers.map((g) => ({
+          name: g.name,
+          score: null,
+          status: 'made',
+          winner: false,
+          position: '',
+          thru: '',
+          tee_time: tee.get(g.id) ?? null,
+        })),
+      };
+    },
     async insert(t, list) {
       const made = list.map((r, i) => ({
         id: Math.max(0, ...rows(t).map((x) => Number(x.id) || 0)) + 1 + i,
@@ -369,6 +386,9 @@ export function demoApi(): Api {
       }
     },
     async update(t, match, patch) {
+      const event = t === 'events' && d.events.find((e) => e.week === match.week);
+      if (event && patch.final && event.has_cut && event.cut_line == null)
+        throw new Error('Enter the cut line, or mark the event as having no cut.');
       if (t === 'join_code') d.joinCode = (patch.code as string | null) ?? null;
       for (const r of rows(t)) if (matches(r, match)) Object.assign(r, patch);
     },
