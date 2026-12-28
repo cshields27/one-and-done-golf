@@ -1,0 +1,6 @@
+{
+  "files": { "includes": ["src/**", "api/**", "tests/**", "*.ts", "*.json", "!package-lock.json"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 110 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } }
+}

@@ -1,0 +1,28 @@
+# One and Done golf league
+
+Run `npm install && npm run dev` to open the demo league. No accounts are needed.
+Working on it with Claude? Start with `docs/claude-guide.md`.
+
+## Go live
+1. **Supabase.** Create a project, then from this folder:
+   `npx supabase login`, `npx supabase link --project-ref <ref>`, `npx supabase db push`.
+2. **Google sign-in.** In Google Cloud, set up the consent screen (External) and publish it to production.
+   Create an OAuth client of type Web application with the redirect URI
+   `https://<ref>.supabase.co/auth/v1/callback`. In Supabase, under Authentication > Providers, turn Google on,
+   paste in the client ID and secret, and turn the Email provider off.
+3. **First commissioner.** Put your roster name and Google email in `supabase/first_commissioner.sql`
+   and run it in the Supabase SQL editor. Do not commit your edit.
+4. **Vercel.** Import the GitHub repo. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, then deploy.
+5. **Redirects.** In Supabase, under Authentication > URL configuration, set the Site URL to the Vercel address,
+   and add `http://localhost:5173` as a redirect URL for local work.
+6. **Members.** Sign in, open Commissioner > Roster and add each member's Google email.
+
+Keep preview deployments away from the live league: give Vercel's Preview environment no Supabase
+variables, and it will show the demo.
+
+## Each week (commissioner)
+1. When tee times are out, usually Tuesday or Wednesday: Commissioner > Week > **Load field and tee times**.
+   Until then, picks lock at an early placeholder time.
+2. After the event: **Load scores from ESPN**, check them, **Save results**, then **Make this week final**.
+
+If ESPN is down, every number can be typed in. Before the season, run a practice week with a few members.

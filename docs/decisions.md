@@ -1,0 +1,21 @@
+# Decisions
+
+**Browser app plus Postgres rules, no backend of our own.** Row security and a few SQL functions enforce
+privacy, deadlines and reuse. There is one place to audit, and it is tested against real Postgres in CI.
+
+**Google sign-in only, matched on the Google identity.** Access checks `auth.identities` for a Google login, not
+just the email on the session, so an email and password account made with a member's address gets nothing.
+
+**ESPN instead of Slash Golf.** It has tee times, cut score, statuses and live scores with no key or quota.
+It is unofficial, so live scores are provisional and a commissioner reviews and finalizes every week.
+
+**Each pick locks at that golfer's tee time.** This is the league's rule. All picks are revealed at the first tee
+time, so someone whose golfer tees off later can see others' picks before changing. Settings can lock everyone
+at the first tee time instead.
+
+**A replaced golfer is released.** When the commissioner swaps a withdrawn golfer, the member can use him later.
+
+**Commissioners cannot see hidden picks in the app.** Whoever owns the Supabase project still can, in its dashboard.
+A commissioner can also move a deadline, which reveals picks early.
+
+**Season payouts are fixed; extra buy-ins go to the majors.** Regular pots are $50. At 25 members, majors pay $225.

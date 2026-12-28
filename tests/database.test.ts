@@ -1,0 +1,155 @@
+// Runs the real migrations in an in-process Postgres and checks who can do what.
+import { readdirSync, readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { beforeAll, beforeEach, expect, it } from 'vitest';
+
+const db = new PGlite();
+const uid = (n: number) => `00000000-0000-0000-0000-00000000000${n}`;
+const ADMIN = 1,
+  ANN = 2,
+  BOB = 3,
+  FAKE = 4,
+  STRANGER = 5;
+
+/** Runs SQL as a signed-in person, with row security on. */
+async function as(who: number, sql: string) {
+  await db.exec(`select set_config('test.uid', '${uid(who)}', false); set role authenticated;`);
+  try {
+    return (await db.query<Record<string, unknown>>(sql)).rows;
+  } finally {
+    await db.exec('reset role');
+  }
+}
+const golfer = async (name: string) => {
+  const [g] = (await db.query<{ id: number }>('select id from golfers where name = $1', [name])).rows;
+  if (!g) throw new Error(`No golfer ${name}`);
+  return g.id;
+};
+const deadline = (week: number, offset: string) =>
+  db.exec(`update events set deadline = now() + interval '${offset}' where week = ${week}`);
+let G: number, H: number;
+
+beforeAll(async () => {
+  await db.exec(`
+    create role anon; create role authenticated; create schema auth;
+    create table auth.identities (user_id uuid, provider text, identity_data jsonb);
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+    grant usage on schema auth to authenticated;
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+    alter default privileges in schema public grant execute on functions to anon, authenticated;`);
+  const dir = 'supabase/migrations/';
+  for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(dir + f, 'utf8'));
+  await db.exec(`
+    update member_private set email = 'admin@x.com', is_admin = true where member_id = 1;
+    update member_private set email = 'ann@x.com' where member_id = 2;
+    update member_private set email = 'bob@x.com' where member_id = 3;
+    insert into auth.identities values
+      ('${uid(ADMIN)}', 'google', '{"email":"Admin@x.com"}'), ('${uid(ANN)}', 'google', '{"email":"ann@x.com"}'),
+      ('${uid(BOB)}', 'google', '{"email":"bob@x.com"}'), ('${uid(FAKE)}', 'email', '{"email":"admin@x.com"}'),
+      ('${uid(STRANGER)}', 'google', '{"email":"who@x.com"}');`);
+  G = await golfer('Scottie Scheffler');
+  H = await golfer('Rory McIlroy');
+});
+beforeEach(async () => {
+  await db.exec(
+    'update events set final = false; delete from picks; delete from results; delete from event_field; update settings set lock_at_tee_time = true;',
+  );
+  await deadline(1, '1 day');
+  await deadline(2, '8 days');
+});
+
+it('seeds the 2027 season and money that adds up', async () => {
+  const [r] = (
+    await db.query(`select (select count(*)::int from members) members, count(*)::int events, count(distinct espn_id)::int ids,
+    (sum(pot) + (select sum(amount) from season_payouts))::int money from events`)
+  ).rows;
+  expect(r).toEqual({ members: 31, events: 31, ids: 31, money: 5000 });
+});
+it('shows nothing to people off the roster or signed in without Google', async () => {
+  for (const who of [STRANGER, FAKE]) {
+    expect(await as(who, 'select * from members')).toEqual([]);
+    expect(await as(who, 'select is_admin() a')).toEqual([{ a: false }]);
+    await expect(as(who, `select submit_pick(1, ${G})`)).rejects.toThrow('not on the roster');
+  }
+});
+it('keeps picks private until the event starts, even from the commissioner', async () => {
+  await as(ANN, `select submit_pick(1, ${G})`);
+  expect(await as(ANN, 'select golfer_id from picks')).toEqual([{ golfer_id: G }]);
+  for (const who of [BOB, ADMIN]) {
+    expect(await as(who, 'select * from picks')).toEqual([]);
+    expect(await as(who, 'select * from pick_log')).toEqual([]);
+  }
+  expect(await as(ADMIN, 'select picked from pick_status(1) where member_id = 2')).toEqual([
+    { picked: true },
+  ]);
+  await deadline(1, '-1 minute');
+  expect(await as(BOB, 'select golfer_id from picks')).toEqual([{ golfer_id: G }]);
+});
+it('allows changes but never reuse', async () => {
+  await as(ANN, `select submit_pick(1, ${G})`);
+  await as(ANN, `select submit_pick(1, ${H})`);
+  await as(ANN, `select submit_pick(2, ${G})`);
+  await expect(as(ANN, `select submit_pick(1, ${G})`)).rejects.toThrow('already used that golfer in week 2');
+  await expect(as(ADMIN, `select admin_set_pick(2, 1, ${G})`)).rejects.toThrow('already used');
+});
+it('blocks writes that skip the pick function', async () => {
+  await expect(as(ANN, `insert into picks values (2, 1, ${G})`)).rejects.toThrow('permission denied');
+  await expect(as(ADMIN, `insert into picks values (2, 1, ${G})`)).rejects.toThrow('permission denied');
+  expect(
+    await as(ANN, "update events set deadline = now() + interval '9 days' where week = 1 returning week"),
+  ).toEqual([]);
+  expect(
+    await as(ANN, 'update member_private set is_admin = true where member_id = 2 returning member_id'),
+  ).toEqual([]);
+  await expect(as(ANN, `select admin_set_pick(2, 1, ${G})`)).rejects.toThrow('Commissioners only');
+  await expect(as(ANN, "select set_field(1, '[]')")).rejects.toThrow('Commissioners only');
+});
+it('hides emails and payments from other members', async () => {
+  expect(await as(ANN, 'select member_id from member_private')).toEqual([{ member_id: 2 }]);
+  expect((await as(ADMIN, 'select member_id from member_private')).length).toBe(31);
+});
+it('locks each pick at that golfer’s tee time', async () => {
+  const at = (m: number) => new Date(Date.now() + m * 60000).toISOString();
+  await as(
+    ADMIN,
+    `select set_field(1, '[{"golfer_id":${G},"tee_time":"${at(60)}"},{"golfer_id":${H},"tee_time":"${at(120)}"}]')`,
+  );
+  const [e] = (
+    await db.query<{ ok: boolean }>(
+      "select deadline between now() + interval '59 min' and now() + interval '61 min' ok from events where week = 1",
+    )
+  ).rows;
+  expect(e?.ok).toBe(true);
+  await as(ANN, `select submit_pick(1, ${G})`);
+  await as(BOB, `select submit_pick(1, ${H})`);
+  // G tees off; H has not.
+  await db.exec(`update event_field set tee_time = now() - interval '1 min' where golfer_id = ${G}`);
+  await deadline(1, '-1 minute');
+  await expect(as(ANN, `select submit_pick(1, ${H})`)).rejects.toThrow('your pick is locked');
+  await expect(as(ANN, 'select clear_pick(1)')).rejects.toThrow('locked');
+  await expect(as(BOB, `select submit_pick(1, ${G})`)).rejects.toThrow('already teed off');
+  await as(BOB, 'select clear_pick(1)');
+  await db.exec('update settings set lock_at_tee_time = false');
+  await expect(as(BOB, `select submit_pick(1, ${H})`)).rejects.toThrow('already teed off');
+});
+it('only accepts golfers in the field once it is loaded', async () => {
+  await as(ADMIN, `select set_field(1, '[{"golfer_id":${G}}]')`);
+  await expect(as(ANN, `select submit_pick(1, ${H})`)).rejects.toThrow('not in this field');
+});
+it('will not make a week final until it can be scored', async () => {
+  const final = () => as(ADMIN, 'update events set final = true where week = 1 returning week');
+  await as(ANN, `select submit_pick(1, ${G})`);
+  await expect(final()).rejects.toThrow('has not passed');
+  await deadline(1, '-1 minute');
+  await expect(final()).rejects.toThrow('cut line');
+  await as(ADMIN, 'update events set cut_line = -1 where week = 1');
+  await expect(final()).rejects.toThrow('Scottie Scheffler');
+  await as(ADMIN, `insert into results values (1, ${G}, -9, 'made', true)`);
+  expect(await final()).toEqual([{ week: 1 }]);
+});
+it('gives signed-out visitors nothing', async () => {
+  await db.exec('set role anon');
+  await expect(db.query('select * from members')).rejects.toThrow('permission denied');
+  await expect(db.query('select my_member_id()')).rejects.toThrow('permission denied');
+  await db.exec('reset role');
+});
