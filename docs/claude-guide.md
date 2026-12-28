@@ -20,7 +20,7 @@ reasons behind choices are in docs/decisions.md.
 ## Rules for changes
 1. A rule about who may see or do something goes in SQL, with a test in `tests/database.test.ts`.
 2. A scoring or money change starts with a failing case in `tests/scoring.test.ts`. Update the Rules page too.
-3. Never edit a migration that has been applied. Add a new one: `npx supabase migration new <name>`.
+3. **Migrations run on the live database as soon as they reach `main`.** Never edit one that has been applied. Add a new one: `npx supabase migration new <name>`.
    New tables need row security, a policy and explicit grants; copy the pattern in the first migration.
 4. When a table changes, update `src/domain/types.ts` and `src/data/demo.ts` in the same commit.
 5. Picks are written only through `submit_pick`, `clear_pick` and `admin_set_pick`. Never grant writes on `picks`.

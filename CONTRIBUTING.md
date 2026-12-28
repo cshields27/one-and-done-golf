@@ -42,10 +42,23 @@ request for anything that touches scoring, money, sign-in, who can see picks, or
 The live database holds real picks and money, and has no automatic backups on our plan.
 
 - Before changing anything, copy the tables you will touch (Table Editor > Export), or ask Connor.
-- Changes to tables or rules go in a new file in `supabase/migrations/`, with a test. Merging does **not** apply it.
-  Agree on who will, then run `npx supabase db push`.
+- Changes to tables or rules are migrations: a new file in `supabase/migrations/`, with a test. Create one with
+  `npx supabase migration new my_change`. **Supabase runs it on the live league as soon as it reaches `main`**, so use a
+  pull request and wait for the check to pass.
 - Never edit picks or results in the Supabase dashboard. Use the Commissioner tab, which checks the rules.
 - Never edit a migration that has already been applied.
+
+### Load a past season
+
+Use the Supabase dashboard: **Table Editor**, choose the table, then **Insert > Import data from CSV**. Try one or two
+rows first. The first line of the file must be these column names:
+
+- `past_standings`: `season,member,place,score,winnings,note`
+- `past_results`: `season,week,event,member,golfer,score,winnings,note`
+
+Enter final scores as they were counted that year, as plain numbers such as `-12`. Leave `golfer` empty for a missed
+pick, and use `0` if you do not know the winnings. Spell each member's name the same way in every season. Never put
+past seasons in `events`, `picks` or `results`, because those are the current season. Do not commit the files here.
 
 ## This repo is meant to be public
 

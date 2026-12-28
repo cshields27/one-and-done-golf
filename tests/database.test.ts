@@ -200,6 +200,19 @@ it('hides the passcode and stops guessing', async () => {
   const [r] = await as(STRANGER, "select join_league('birdie27', 'Pat') r");
   expect((r as { r: { error: string } }).r.error).toContain('Too many tries');
 });
+it('lets members read past seasons and only commissioners change them', async () => {
+  await as(ADMIN, "insert into past_standings(season, member, place, score) values (2026, 'Pat', 1, -200)");
+  await as(
+    ADMIN,
+    "insert into past_results(season, week, event, member, golfer, score) values (2026, 1, 'Open', 'Pat', null, 2)",
+  );
+  expect(await as(ANN, 'select member, score from past_standings')).toEqual([{ member: 'Pat', score: -200 }]);
+  expect(await as(STRANGER, 'select * from past_results')).toEqual([]);
+  await expect(
+    as(ANN, "insert into past_standings(season, member, place, score) values (2026, 'Ann', 1, -300)"),
+  ).rejects.toThrow('row-level security');
+  expect(await as(ANN, 'delete from past_results returning member')).toEqual([]);
+});
 it('gives signed-out visitors nothing', async () => {
   await db.exec('set role anon');
   await expect(db.query('select * from members')).rejects.toThrow('permission denied');
