@@ -184,7 +184,7 @@ function build(): { league: League; board: LiveBoard } {
   const rand = rng(42);
   const day = new Date();
   day.setHours(7, 0, 0, 0);
-  const tee = (week: number) => new Date(day.getTime() + (week - 5) * 7 * DAY + 5 * DAY);
+  const tee = (week: number) => new Date(day.getTime() + (week - 12) * 7 * DAY + 5 * DAY);
   const members = MEMBERS.map((name, i) => ({ id: i + 1, name, active: true }));
   const golfers = GOLFERS.map((name, i) => ({ id: i + 1, name, active: true }));
   const events = EVENTS.map((name, i) => {
@@ -197,8 +197,8 @@ function build(): { league: League; board: LiveBoard } {
       deadline: tee(week).toISOString(),
       has_cut: true,
       pot: is_major ? 100 : 20,
-      cut_line: week < 4 ? ([-3, -1, 1][i] ?? 0) : null,
-      final: week < 4,
+      cut_line: week <= 10 ? ([-3, -1, 1, 0, 2, -2, 1, 3, 0, -1][i] ?? 0) : null,
+      final: week <= 10,
       starts_on: tee(week).toISOString().slice(0, 10),
       espn_id: '0',
     };
@@ -206,18 +206,18 @@ function build(): { league: League; board: LiveBoard } {
   const picks: League['picks'] = [];
   const results = new Map<string, Result>();
   const board: LiveBoard = { state: 'in', cut_line: null, cut_made: false, rows: [] };
-  for (let week = 1; week <= 4; week++) {
+  for (let week = 1; week <= 11; week++) {
     let best = { id: 0, score: 99 };
     for (const m of members) {
-      if (week === 2 && m.id === 7) continue; // a missed pick
+      if ((week === 2 && m.id === 7) || (week === 8 && m.id === 3)) continue; // a missed pick
       const free = golfers.filter((g) => !picks.some((p) => p.member_id === m.id && p.golfer_id === g.id));
-      const g = free[Math.floor(rand() * 34 + ((m.id * 7) % 60))] ?? free[0];
+      const g = free[Math.floor(rand() * (rand() < 0.65 ? 4 : free.length))] ?? free[0];
       if (!g) continue;
       picks.push({ member_id: m.id, week, golfer_id: g.id });
       const key = `${week}-${g.id}`;
-      if (results.has(key) || board.rows.some((r) => week === 4 && r.name === g.name)) continue;
+      if (results.has(key) || board.rows.some((r) => week === 11 && r.name === g.name)) continue;
       const score = Math.round(rand() * 20 - 15);
-      if (week === 4) {
+      if (week === 11) {
         board.rows.push({
           name: g.name,
           score: Math.round(score / 2),
@@ -234,7 +234,7 @@ function build(): { league: League; board: LiveBoard } {
       if (!cut && score < best.score) best = { id: g.id, score };
     }
     const top = results.get(`${week}-${best.id}`);
-    if (top && week === 3) top.winner = true;
+    if (top && week % 3 === 0) top.winner = true;
   }
   const settings = {
     id: 1,
@@ -260,9 +260,9 @@ function build(): { league: League; board: LiveBoard } {
     results: [...results.values()],
     settings,
     field: golfers.map((g, i) => ({
-      week: 5,
+      week: 12,
       golfer_id: g.id,
-      tee_time: new Date(tee(5).getTime() + (i % 40) * 660000).toISOString(),
+      tee_time: new Date(tee(12).getTime() + (i % 40) * 660000).toISOString(),
     })),
     adjustments: [],
     payouts: [600, 400, 250, 150, 60].map((amount, i) => ({ place: i + 1, amount })),
@@ -340,7 +340,7 @@ export function demoApi(): Api {
       d.members.map((m) => ({
         member_id: m.id,
         picked:
-          d.picks.some((p) => p.week === week && p.member_id === m.id) || (week === 5 && m.id % 3 === 0),
+          d.picks.some((p) => p.week === week && p.member_id === m.id) || (week === 12 && m.id % 3 === 0),
       })),
     async setField(week, list) {
       d.field = [...d.field.filter((f) => f.week !== week), ...list.map((r) => ({ ...r, week }))];

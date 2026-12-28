@@ -1,5 +1,11 @@
 /* A hand-painted scoreboard: deep green, white panels, red for under par. */
 :root {
+  --s1: light-dark(#257de0, #338ced);
+  --s2: light-dark(#f47230, #e76624);
+  --s3: light-dark(#00b894, #00a888);
+  --s4: light-dark(#f2a600, #d28e05);
+  --s5: light-dark(#ee7fac, #e24d8b);
+  --other: light-dark(#a9b3ae, #6b7872);
   color-scheme: light dark;
   --green: light-dark(#0d3b2a, #0a2c20);
   --bg: light-dark(#fff, #101613);
@@ -416,4 +422,211 @@ thead tr > :last-child {
 }
 tbody tr > td:last-child {
   text-align: right;
+}
+
+/* TV-style leaderboard. The same light panel in both themes, like a broadcast graphic. */
+.tv {
+  color: #16202b;
+  background: #eef0ef;
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  font-size: 21px;
+  box-shadow: 0 6px 22px #0003;
+}
+.tv caption {
+  text-align: left;
+  background: #0d3b2a;
+  color: #fff;
+}
+.tv caption strong {
+  display: block;
+  padding: 11px 12px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.tv caption > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 12px;
+  background: #b0924f;
+  color: #14180f;
+  font-size: 17px;
+  font-weight: 600;
+}
+.tv thead th {
+  padding: 0 5px;
+  height: 44px;
+  background: #fff;
+  color: #45515c;
+  border: 0;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  vertical-align: middle;
+}
+.tv thead th:nth-child(2),
+.tv thead th:first-child {
+  text-align: left;
+}
+.tv tbody tr > * {
+  padding: 0 5px;
+  height: 46px;
+  border: 0;
+  background: none;
+  font-size: 21px;
+  text-align: center;
+}
+.tv tbody tr:nth-child(even) {
+  background: #dfe3e2;
+}
+.tv tbody tr.me {
+  background: #ffe9a3;
+}
+.tv tbody th {
+  text-align: left;
+  font-weight: 600;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.tv tbody td:nth-child(2) {
+  text-align: left;
+  line-height: 1.1;
+}
+.tv td small {
+  color: #45515c;
+  font-family: Barlow, system-ui, sans-serif;
+}
+.tv tr > :first-child {
+  padding-left: 12px;
+}
+.tv tbody tr > .hot {
+  background: #a3092b;
+  color: #fff;
+  font-size: 23px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tv thead .hot,
+.tv thead .hot button {
+  background: #7f0621;
+  color: #fff;
+}
+.tv button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  text-align: inherit;
+}
+.tv th button {
+  display: block;
+}
+.tv i,
+.read i {
+  display: inline-block;
+  width: 14px;
+  height: 5px;
+  margin-right: 7px;
+  vertical-align: middle;
+  border-radius: 2px;
+}
+.tv i {
+  border-bottom: 1px solid #aab3b0;
+}
+.read {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  min-height: 54px;
+}
+.read > b {
+  flex-basis: 100%;
+}
+.plot {
+  overflow: hidden;
+}
+.plot svg {
+  display: block;
+  touch-action: pan-y;
+}
+.plot text {
+  fill: var(--soft);
+  font-size: 14px;
+}
+.grid {
+  stroke: var(--line);
+}
+.zero,
+.cross {
+  stroke: var(--soft);
+}
+.rest {
+  fill: none;
+  stroke: light-dark(#c3cbc7, #45524b);
+  stroke-width: 1.25;
+}
+.lead {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.dot {
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.pie {
+  display: grid;
+  gap: 18px 32px;
+  align-items: start;
+}
+.pie svg {
+  width: min(250px, 72vw);
+  margin: auto;
+}
+.pie path {
+  stroke: var(--bg);
+  stroke-width: 2.5;
+}
+.pie ul {
+  list-style: none;
+  padding: 0;
+}
+.pie li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 8px 0;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+.pie i {
+  width: 14px;
+  height: 14px;
+  margin-top: 6px;
+  border-radius: 3px;
+}
+.pie li small {
+  margin-left: 4px;
+}
+.pie b + small {
+  display: block;
+  margin: 0;
+}
+@media (min-width: 640px) {
+  .pie {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+}
+
+input[type="range"] {
+  padding: 0;
+  border: 0;
+  accent-color: #17704f;
 }

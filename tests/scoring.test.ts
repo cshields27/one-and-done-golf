@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoApi } from '../src/data/demo';
 import { nameKey, parsePar } from '../src/domain/format';
-import { golferScore, planPots, scoreWeek, standings } from '../src/domain/scoring';
+import { golferScore, history, moneyWon, planPots, scoreWeek, standings } from '../src/domain/scoring';
 import type { League, LeagueEvent, Result } from '../src/domain/types';
 
 const base = async () => (await demoApi().load()) as League;
@@ -104,7 +104,7 @@ describe('weeks and season', () => {
   it('pays exactly the pool in the demo season', async () => {
     const d = await base();
     const paid = standings(d).rows.reduce((t, r) => t + r.weekly, 0);
-    expect(paid).toBeCloseTo(60, 1);
+    expect(paid).toBeCloseTo(200, 0);
   });
 });
 
@@ -125,4 +125,25 @@ it('reads scores and matches names', () => {
   expect(nameKey('Ludvig Åberg')).toBe(nameKey('Ludvig Aberg'));
   expect(nameKey('Nicolai Højgaard')).toBe(nameKey('Nicolai Hojgaard'));
   expect(nameKey('J.J. Spaun')).toBe(nameKey('JJ Spaun'));
+});
+
+it('counts cuts made, and adds the season prize only once the season is over', async () => {
+  const d = await league({
+    picks: [1, 2, 3].map((id) => ({ member_id: id, week: 1, golfer_id: id })),
+    results: [
+      { week: 1, golfer_id: 1, ...res(-3) },
+      { week: 1, golfer_id: 2, ...res(5, 'cut') },
+      { week: 1, golfer_id: 3, ...res(1, 'wd') },
+    ],
+    payouts: [{ place: 1, amount: 100 }],
+  });
+  const [first, ...rest] = standings(d).rows;
+  expect([first?.cuts, ...rest.map((r) => r.cuts)]).toEqual([1, 0, 0]);
+  expect(first && [moneyWon(first, false), moneyWon(first, true)]).toEqual([50, 150]);
+});
+it('ends the history on the current standings', async () => {
+  const d = await base();
+  const h = history(d);
+  expect(h.length).toBe(d.events.filter((e) => e.final).length);
+  expect(h.at(-1)?.rows).toEqual(standings(d).rows);
 });

@@ -19,3 +19,8 @@ at the first tee time instead.
 A commissioner can also move a deadline, which reveals picks early.
 
 **Season payouts are fixed; extra buy-ins go to the majors.** Regular pots are $50. At 25 members, majors pay $225.
+
+**Winnings are weekly pots until the season ends.** Season prizes are shown separately as "if the season ended
+today", so nobody's total includes money that is not theirs yet.
+
+**The board looks like a TV leaderboard but uses our own colors.** No network or PGA logos.

@@ -68,6 +68,9 @@ export interface StandingRow {
   season: number;
   place: number;
   tied: boolean;
+  /** Weeks the pick made the cut. Playing a no-cut event counts, and withdrawing does not. */
+  cuts: number;
+  weeks: number;
 }
 
 /** Season table, from final weeks only. `season` is what each place would pay if the season ended now. */
@@ -75,7 +78,7 @@ export function standings(d: League): { rows: StandingRow[]; problems: { week: n
   const table = new Map<number, StandingRow>(
     d.members.map((m) => [
       m.id,
-      { member: m.id, total: 0, wins: 0, weekly: 0, season: 0, place: 0, tied: false },
+      { member: m.id, total: 0, wins: 0, weekly: 0, season: 0, place: 0, tied: false, cuts: 0, weeks: 0 },
     ]),
   );
   const problems: { week: number; golfer: number }[] = [];
@@ -88,6 +91,8 @@ export function standings(d: League): { rows: StandingRow[]; problems: { week: n
         continue;
       }
       t.total += r.score;
+      t.weeks++;
+      t.cuts += r.result?.status === 'made' ? 1 : 0;
       t.wins += r.won ? 1 : 0;
       t.weekly = cents(t.weekly + r.money);
     }
@@ -109,6 +114,15 @@ export function standings(d: League): { rows: StandingRow[]; problems: { week: n
     i += group.length;
   }
   return { rows, problems };
+}
+
+/** Weekly winnings, plus the season prize once every event is final. */
+export const moneyWon = (r: StandingRow, over: boolean) => cents(r.weekly + (over ? r.season : 0));
+
+/** The season table as it stood after each final week, oldest first. */
+export function history(d: League): { event: LeagueEvent; rows: StandingRow[] }[] {
+  const done = d.events.filter((e) => e.final);
+  return done.map((event, i) => ({ event, rows: standings({ ...d, events: done.slice(0, i + 1) }).rows }));
 }
 
 /** The regular pot is fixed and whatever is left goes to the majors. Finished weeks keep the pot they paid. */

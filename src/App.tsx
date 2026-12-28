@@ -64,7 +64,6 @@ export function App({ api }: { api: Api }) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when the page changes
   useEffect(() => {
     document.querySelector('nav [aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [page]);
