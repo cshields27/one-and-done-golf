@@ -238,7 +238,7 @@ function build(): { league: League; board: LiveBoard } {
   }
   const settings = {
     id: 1,
-    league_name: 'One and Done',
+    league_name: 'PGA Golf League',
     season: 2027,
     entry_fee: 200,
     winner_bonus: -5,

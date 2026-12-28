@@ -99,8 +99,8 @@ export function App({ api }: { api: Api }) {
     );
   if (email === null)
     return (
-      <Gate title="One and Done">
-        <p>Our PGA Tour pick ’em league, 2027 season.</p>
+      <Gate title="PGA Golf League">
+        <p>One-and-done pick ’em, 2027 season.</p>
         <button type="button" className="main" onClick={() => api.signIn().catch((e) => setError(e.message))}>
           Sign in with Google
         </button>
