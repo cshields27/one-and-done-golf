@@ -16,6 +16,7 @@ const event = (o: Partial<LeagueEvent> = {}): LeagueEvent => ({
   final: true,
   starts_on: null,
   espn_id: null,
+  auto_field: true,
   ...o,
 });
 const res = (score: number, status: Result['status'] = 'made', winner = false) => ({ score, status, winner });

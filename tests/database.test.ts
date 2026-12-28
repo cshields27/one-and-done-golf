@@ -286,6 +286,33 @@ it('never unlocks a golfer who has teed off, or removes anyone after the start',
     ).rows[0],
   ).toMatchObject({ c: 29 });
 });
+it('checks upcoming events on the timer, and records what went wrong', async () => {
+  // Stand-ins for the http extension, which rejects option names it does not know.
+  await db.exec(`create schema if not exists extensions;
+    create or replace function extensions.http_set_curlopt(o text, v text) returns boolean language plpgsql as $$
+      begin if o <> 'CURLOPT_TIMEOUT_MS' then raise exception 'curl option % is not available', o; end if; return true; end $$;
+    create or replace function extensions.http_get(u text) returns table(status int, content text) language sql as
+      $$ select current_setting('test.status')::int, current_setting('test.body') $$;
+    update events set starts_on = current_date + 3 where week = 1; update events set starts_on = current_date + 60 where week = 2;`);
+  const tick = async (status: number, rows: string) => {
+    await db.query("select set_config('test.status', $1, false), set_config('test.body', $2, false)", [
+      String(status),
+      `{"rows":${rows}}`,
+    ]);
+    await db.exec('select sync_fields()');
+    return as(ADMIN, 'select week, ok, message from field_sync');
+  };
+  expect(await tick(502, '[]')).toEqual([{ week: 1, ok: false, message: 'The score service answered 502.' }]);
+  expect(
+    await tick(
+      200,
+      field(30, (i) => new Date(Date.now() + 3 * 86400000 + i * 60000).toISOString()),
+    ),
+  ).toEqual([{ week: 1, ok: true, message: '30 golfers, 30 with tee times.' }]);
+  await db.exec('update events set auto_field = false where week = 1; delete from field_sync');
+  expect(await tick(200, '[]')).toEqual([]);
+  await db.exec('update events set auto_field = true where week = 1');
+});
 it('keeps the automatic loader away from members', async () => {
   await expect(as(ADMIN, "select apply_field(1, '[]')")).rejects.toThrow('permission denied');
   await expect(as(ANN, 'select sync_fields()')).rejects.toThrow('permission denied');
